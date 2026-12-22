@@ -1,0 +1,18 @@
+{
+  "name": "po-dusham",
+  "version": "1.0.0",
+  "description": "",
+  "main": "index.js",
+  "scripts": {
+    "test": "echo \"Error: no test specified\" && exit 1"
+  },
+  "keywords": [],
+  "author": "",
+  "license": "ISC",
+  "devDependencies": {
+    "@fontsource/nunito": "^5.3.1",
+    "@fontsource/shantell-sans": "^5.3.1",
+    "htm": "^3.1.1",
+    "pg": "^8.23.1"
+  }
+}

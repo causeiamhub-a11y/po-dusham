@@ -1,0 +1,2 @@
+import { createRequire } from 'node:module'; import fs from 'node:fs'; const { chromium } = createRequire(import.meta.url)('playwright');
+const w = import.meta.dirname + '/../web/', b = await chromium.launch(); for (const s of [180, 512]) { const p = await b.newPage({ viewport: { width: s, height: s } }); await p.setContent('<style>body{margin:0}svg{display:block;width:100vw}</style>' + fs.readFileSync(w + 'icon.svg', 'utf8')); await p.screenshot({ path: `${w}icon-${s}.png` }); } await b.close();
