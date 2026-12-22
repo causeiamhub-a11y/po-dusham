@@ -35,5 +35,15 @@ export const DECKS = [
     ['Чего тебе не досталось, и теперь ты говоришь за это «Альхамдулиллях»?', 'Сколько времени на это ушло?'],
     ['О чём тебе хочется рассказать Пророку ﷺ при встрече в Раю?', 'А о чём спросить?']] }];
 export const QUICK = ['У меня так же', 'Спасибо, что говоришь', 'Расскажи ещё'];
+// Вечер: один путь через все темы, от лёгкого к глубокому. n: сколько карточек в каждом этапе.
+export const LENGTHS = [{ n: 1, name: 'Короткий' }, { n: 2, name: 'Обычный' }, { n: 99, name: 'Весь путь' }];
+export const total = (n) => DECKS.reduce((s, d) => s + Math.min(n, d.cards.length), 0);
+export function route(n, used) {
+  return DECKS.flatMap((d) => {
+    const ids = d.cards.map((_, i) => d.k + (i + 1)), mix = (a) => a.map((x) => [Math.random(), x]).sort((p, q) => p[0] - q[0]).map((x) => x[1]);
+    const pick = [...mix(ids.filter((x) => !used.includes(x))), ...mix(ids.filter((x) => used.includes(x)))].slice(0, n); // сначала новые
+    return ids.filter((x) => pick.includes(x));
+  });
+}
 export const deckOf = (k) => DECKS.find((d) => d.k === k) || DECKS[0];
 export const cardOf = (id) => deckOf(id[0]).cards[id.slice(1) - 1] || ['Этот вопрос появился в новой версии. Обнови страницу.', ''];

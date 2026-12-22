@@ -1,7 +1,7 @@
 import { html, render, useState, useEffect, useRef, useMemo } from './preact.js';
 import * as api from './api.js';
-import { COLORS, DECKS, QUICK, deckOf, cardOf } from './data.js';
-import { Symbols, HomeArt, Logo, Cover, ChairArt, EndArt, GotArt, Envelope, DeckArt, Treats, Tulip, HEART, Cup, icon } from './art.js';
+import { COLORS, DECKS, LENGTHS, QUICK, total, route, deckOf, cardOf } from './data.js';
+import { Symbols, HomeArt, Logo, Cover, ChairArt, EndArt, GotArt, Envelope, DeckArt, Treats, Tulip, HEART, Cup, Sip, icon } from './art.js';
 
 const { rpc, load, save } = api;
 const hash = () => new URLSearchParams(location.hash.slice(1));
@@ -51,8 +51,9 @@ const Mode = ({ back, create }) => html`<${Page} title="Как вы сегодн
   <button class="mode far" onClick=${() => create(true)}><b>Мы далеко</b><span>Каждый пишет, когда удобно. Ответы откроются, когда напишут все.</span></button><//>`;
 
 /* ───── компания ───── */
+const cards = (n) => n + (n % 10 === 1 && n % 100 !== 11 ? ' карточка' : n % 10 > 1 && n % 10 < 5 && (n % 100 < 10 || n % 100 > 20) ? ' карточки' : ' карточек');
 function Lobby({ st, act, leave, back, enter, say }) {
-  const { team, members, evening: ev } = st, [deck, setDeck] = useStored('pd-deck', 'd'), d = deckOf(deck), active = ev && ev.phase !== 'after';
+  const { team, members, evening: ev } = st, [len, setLen] = useStored('pd-len', 2), [used, setUsed] = useStored('pd-used-' + team.id, []), active = ev && ev.phase !== 'after';
   const [fresh, setFresh] = useState(false), pick = !active || fresh;
   const link = here() + '#c=' + team.code;
   const status = (c) => c.open ? (c.mine || !c.readable ? 'Открыто' : 'Открыто, можно ответить') : c.mine ? `Ждём: ${ev.seats.length - c.done.length}` : 'Ждёт тебя';
@@ -62,10 +63,10 @@ function Lobby({ st, act, leave, back, enter, say }) {
     <div class="garden"><svg viewBox="0 0 390 288" preserveAspectRatio="none" aria-hidden="true"><path d="M0 214C90 190 280 190 390 214V288H0Z" fill="#c9303a"/><path d="M0 238C100 218 290 218 390 238V288H0Z" fill="#a81f2d"/></svg>
     <div class="beds">${members.map((m, k) => html`<div key=${m.id} style=${{ width: `min(88px, ${100 / Math.min(members.length, 5)}%)` }}><svg viewBox="0 0 88 200" style=${{ color: COLORS[m.color], transform: `translateY(${[0, -20, 4, -12, -6][k % 5]}px)` }} aria-hidden="true"><path d="M44 190V96" stroke="#3f7a55" stroke-width="8"/><path d="M44 178C20 172 8 152 8 132C30 136 44 152 44 178Z" fill="#4d9166"/><path d="M44 186C66 180 80 164 82 144C58 146 44 162 44 186Z" fill="#3f7a55"/><use href="#t" x="0" y="8" width="88" height="96"/><use href=${'#f' + [0, 1, 3, 2][k % 4]} x="0" y="8" width="88" height="96"/></svg><span>${m.id === st.me ? 'Ты' : m.name}</span></div>`)}</div></div>
     ${members.length < 10 && html`<button class="dash" onClick=${() => share('Приходи поговорить по душам.', link, say)}>Позвать друга</button>`}
-    ${list && !fresh && html`<h2>Карточки вечера</h2><div class="list">${ev.cards.map((c, i) => (team.far || c.answers.length > 0) && html`<button class="row" key=${c.id} onClick=${() => enter(i)}><b>${cardOf(c.id)[0]}</b><span>${status(c)}</span></button>`)}</div>`}
-    ${pick && html`<h2>О чём поговорим?</h2><div class="chips">${DECKS.map((x) => html`<button key=${x.k} aria-pressed=${x.k === deck} style=${{ background: x.bg, color: x.ink, borderColor: x.k === deck ? '#5a1420' : x.bg }} onClick=${() => setDeck(x.k)}>${x.name}</button>`)}</div>
-      <div class="brew"><svg width="30" height="28" viewBox="118 40 170 132" aria-hidden="true"><path d="M258 74C292 66 290 116 242 122" stroke=${d.tea} stroke-width="14" fill="none"/><path d="M195 70C182 32 126 38 126 86C126 122 164 146 195 164C226 146 264 122 264 86C264 38 208 32 195 70Z" fill=${d.tea}/></svg>Подаём ${d.brew}</div>`}
-    <div class="foot">${pick ? html`<${Btn} disabled=${members.length < 2} on=${() => act('start_evening', { t: team.id, d: deck, cs: d.cards.map((_, i) => deck + (i + 1)), prev: ev?.id ?? st.prev ?? null }).then((ok) => ok && setFresh(false))}>${members.length < 2 ? 'Ждём хотя бы одного друга' : 'Начать вечер'}<//>` : html`<${Btn} on=${() => enter(null)}>Продолжить вечер<//>`}
+    ${list && !fresh && html`<h2>Карточки вечера</h2><div class="list">${ev.cards.map((c, i) => (team.far || c.answers.length > 0) && html`${(!i || ev.cards[i - 1].id[0] !== c.id[0]) && html`<h3><${Sip} c=${deckOf(c.id[0]).tea}/>${deckOf(c.id[0]).name}</h3>`}<button class="row" key=${c.id} onClick=${() => enter(i)}><b>${cardOf(c.id)[0]}</b><span>${status(c)}</span></button>`)}</div>`}
+    ${pick && html`<h2>Один вечер, пять этапов</h2><ol class="path">${DECKS.map((x) => html`<li key=${x.k}><${Sip} c=${x.tea}/>${x.name}</li>`)}</ol>
+      <div class="len" role="group" aria-label="Длина вечера">${LENGTHS.map((x) => html`<button key=${x.n} aria-pressed=${x.n === len} onClick=${() => setLen(x.n)}><b>${x.name}</b>${cards(total(x.n))}</button>`)}</div>`}
+    <div class="foot">${pick ? html`<${Btn} disabled=${members.length < 2} on=${() => { const was = [...new Set([...used, ...(ev?.cards || []).map((c) => c.id)])], cs = route(len, was); return act('start_evening', { t: team.id, d: 'mix', cs, prev: ev?.id ?? null }).then((ok) => { if (ok) { const all = [...new Set([...was, ...cs])]; setUsed(DECKS.flatMap((d) => { const mine = all.filter((x) => x[0] === d.k); return mine.length >= d.cards.length ? cs.filter((x) => x[0] === d.k) : mine; })); setFresh(false); } }); }}>${members.length < 2 ? 'Ждём хотя бы одного друга' : 'Начать вечер'}<//>` : html`<${Btn} on=${() => enter(null)}>Продолжить вечер<//>`}
       ${active && html`<${Link} on=${() => setFresh(!fresh)}>${fresh ? 'Вернуться к этому вечеру' : 'Начать новый вечер'}<//>`}
       <${Link} on=${() => confirm('Выйти из компании? Твои ответы здесь удалятся.') && leave()}>Выйти из компании<//></div></div>`;
 }
@@ -80,11 +81,12 @@ function Heart({ seat, n, offset, act }) {
 }
 
 /* ───── карточка ───── */
-function Card({ id, i, n, opened, open, exit, talk, write, skip }) {
-  const d = deckOf(id[0]), [q, deeper] = cardOf(id), [deep, setDeep] = useState(false);
+function Card({ id, i, n, stages, first, opened, open, exit, talk, write, skip }) {
+  const d = deckOf(id[0]), [q, deeper] = cardOf(id), [deep, setDeep] = useState(false), at = stages.indexOf(id[0]);
   return html`<div class="screen pad cardscreen"><div class="bar"><${Icon} name="close" label="К компании" on=${exit}/><b>Карточка ${i + 1} из ${n}</b></div>
+    ${stages.length > 1 && html`<div class="steps" role="img" aria-label=${`Этап ${at + 1} из ${stages.length}: ${d.name}`}>${stages.map((k, s) => html`<i key=${k} style=${{ background: s <= at ? deckOf(k).tea : '#f6cfc2' }}/>`)}</div>`}
     <div class=${'flip' + (opened ? ' on' : '')}>
-      <button class="face cover" onClick=${open} tabindex=${opened ? -1 : 0} aria-hidden=${opened}><${Cover}/><span>Нажми и открой</span></button>
+      <button class="face cover" style=${{ background: d.bg, color: d.ink }} onClick=${open} tabindex=${opened ? -1 : 0} aria-hidden=${opened}><${Cover}/>${first && stages.length > 1 && html`<div class="stage"><small>Этап ${at + 1} из ${stages.length}</small><strong>${d.name}</strong><small>Наливаем ${d.brew}</small></div>`}<span>Нажми и открой</span></button>
       <div class="face front" style=${{ background: d.bg, color: d.ink }} aria-hidden=${!opened}><${DeckArt} k=${d.k}/><div class="qbox"><b>${d.name}</b><div class="q">${q}</div>
         ${deep ? html`<div class="deeper">${deeper}</div>` : html`<button class="dig" tabindex=${opened ? 0 : -1} onClick=${() => setDeep(true)}>Копнуть глубже</button>`}</div></div></div>
     <div class="acts">${opened && html`<div class=${talk ? 'two' : 'one'}>${talk && html`<${Btn} on=${talk}>${icon.cup}Вслух<//>`}<${Btn} kind="yellow" on=${write}>${icon.pen}Письменно<//></div><${Link} on=${skip}>Пропустить<//>`}</div></div>`;
@@ -202,7 +204,7 @@ function Play({ st, act, exit, start, say, offset }) {
   if (card.open && (card.mine || single || ev.mode === 'write')) return html`<${Reveal} key=${card.id} card=${card} people=${people} me=${me} act=${act} next=${next} exit=${exit} answer=${again} last=${last && !single}/>`;
   if (card.mine) return html`<${Wait} card=${card} seats=${seats} far=${far} next=${next} redo=${again} exit=${exit} last=${last && !single}/>`;
   if (shared && ev.mode === 'write') return html`<${Write} key=${card.id} evId=${ev.id} card=${card} submit=${send} back=${() => step('back')}/>`;
-  return html`<${Card} key=${card.id} id=${card.id} i=${i} n=${ev.cards.length} opened=${shared ? ev.opened : opened} open=${() => shared ? step('open') : setOpened(true)} exit=${exit}
+  return html`<${Card} key=${card.id} id=${card.id} i=${i} n=${ev.cards.length} stages=${[...new Set(ev.cards.map((c) => c.id[0]))]} first=${!i || ev.cards[i - 1].id[0] !== card.id[0]} opened=${shared ? ev.opened : opened} open=${() => shared ? step('open') : setOpened(true)} exit=${exit}
     talk=${shared && (() => step('talk'))} write=${() => shared ? step('write') : setWriting(true)} skip=${shared ? next : async () => { if (await send('', false)) next(); }}/>`;
 }
 
