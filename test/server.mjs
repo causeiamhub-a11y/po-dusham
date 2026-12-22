@@ -31,7 +31,7 @@ export const serve = (port) => http.createServer(async (q, s) => {
     if (url.pathname === '/auth/v1/token') { const r = url.searchParams.get('grant_type') === 'password' ? await sql('select * from auth.users where email=$1 and password=$2', [b.email, b.password]) : await sql('select * from auth.users where id::text=$1', [b.refresh_token]); return r.rows[0] ? out(200, sess(r.rows[0])) : out(400, { error_code: 'invalid_credentials' }); }
     if (url.pathname.startsWith('/rest/v1/rpc/')) { try { return out(200, await rpc(me, url.pathname.slice(13), b || {})); } catch (e) { return out(400, { message: e.message }); } }
     if (url.pathname === '/config.js') { s.writeHead(200, { 'content-type': 'text/javascript' }); return s.end(`export const URL_=location.origin, KEY='test';`); }
-    const f = path.join(root, 'web', url.pathname === '/' ? 'index.html' : path.normalize(url.pathname));
+    const f = path.join(root, url.pathname === '/' ? 'index.html' : path.normalize(url.pathname));
     s.writeHead(200, { 'content-type': mime[f.split('.').pop()] || 'text/plain' }); s.end(fs.readFileSync(f));
   } catch (e) { s.writeHead(404); s.end(String(e.message)); }
 }).listen(port);

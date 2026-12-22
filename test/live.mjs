@@ -1,5 +1,5 @@
 // Короткая проверка на настоящем сервере. Создаёт двух пробных людей и удаляет их за собой.
-import assert from 'node:assert/strict'; import { URL_, KEY } from '../web/config.js';
+import assert from 'node:assert/strict'; import { URL_, KEY } from '../config.js';
 const req = async (p, b, t, method = 'POST') => { const r = await fetch(URL_ + p, { method, headers: { apikey: KEY, 'content-type': 'application/json', ...(t ? { authorization: 'Bearer ' + t } : {}) }, body: b && JSON.stringify(b) }); const x = await r.text(); return { s: r.status, j: x ? JSON.parse(x) : null }; };
 const rpc = async (t, f, a = {}) => { const r = await req('/rest/v1/rpc/' + f, a, t); if (r.s >= 300) throw new Error(f + ' ' + r.s + ' ' + JSON.stringify(r.j)); return r.j; };
 const set = (await req('/auth/v1/settings', null, null, 'GET')).j; console.log('вход по имени:', set.external?.anonymous_users, '| почта без подтверждения:', set.mailer_autoconfirm);
